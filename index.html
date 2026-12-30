@@ -32,7 +32,8 @@ button,.btn{background:#b08d4f;color:#fff;border:0;padding:13px 22px;border-radi
   <label>Link denah / Google Maps</label><input name="maps" placeholder="https://maps.google.com/...">
   <label>Nomor HP / WhatsApp (62...)</label><input name="hp" placeholder="6281234567890">
   <label>Bank & nomor rekening amplop digital</label><input name="rek" placeholder="BCA 1234567890 a.n. Budi">
-  <label>Link foto sampul (opsional)</label><input name="foto" placeholder="https://...">
+  <label>Foto sampul pengantin (pilih dari HP)</label><input name="fotoFile" type="file" accept="image/*">
+  <label>atau link foto sampul</label><input name="foto" placeholder="https://...">
   <button type="submit" style="width:100%">Buat Link Undangan</button>
   <div id="hasil"></div>
  </form>
@@ -98,8 +99,13 @@ function salinRek(){navigator.clipboard.writeText((data.rek||'').replace(/[^\d]/
 function buatLinkTamu(){const n=document.getElementById('tamu').value.trim();if(!n)return;
  const u=location.origin+location.pathname+'?d='+q.get('d')+'&to='+encodeURIComponent(n);
  document.getElementById('linkTamu').innerHTML='<a href="'+u+'">'+u+'</a>'}
-document.getElementById('f').onsubmit=e=>{e.preventDefault();
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();
  const o=Object.fromEntries(new FormData(e.target));
+ const file=e.target.fotoFile.files[0];delete o.fotoFile;
+ if(file){document.getElementById('hasil').innerHTML='<p>Mengupload foto...</p>';
+  try{const fd=new FormData();fd.append('reqtype','fileupload');fd.append('fileToUpload',file);
+   const r=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd});
+   const t=(await r.text()).trim();if(t.startsWith('http'))o.foto=t;}catch(err){}}
  const u=location.origin+location.pathname+'?d='+enc(o)+'&to=NamaTamu';
  document.getElementById('hasil').innerHTML='<p><b>Link undanganmu:</b></p><p class="small"><a href="'+u+'">'+u+'</a></p><p>Ganti <b>NamaTamu</b> di ujung link dengan nama tamu yang diundang.</p>'};
 </script></body></html>
