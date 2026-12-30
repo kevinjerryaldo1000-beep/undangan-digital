@@ -68,12 +68,13 @@ button,.btn{background:#b08d4f;color:#fff;border:0;padding:13px 22px;border-radi
  </div>
 </section>
 
-<script>
+<script type="module">
 const q=new URLSearchParams(location.search);
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replaceAll('-','+').replaceAll('_','/')))));
 let data=null;
 if(q.get('d')){try{data=dec(q.get('d'))}catch(e){}}
+if(!data&&q.get('u')){data=await fetch('data.json').then(r=>r.json()).then(j=>j[q.get('u')]).catch(()=>null)}
 if(!data){document.getElementById('formPage').classList.remove('hidden')}
 else{
  document.getElementById('invite').classList.remove('hidden');

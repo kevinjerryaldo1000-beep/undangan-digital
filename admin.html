@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Undangan</title>
+<style>body{font-family:sans-serif;background:#f7f1e8;color:#4a3b2c;margin:0}.wrap{max-width:520px;margin:auto;padding:20px}
+.card{background:#fffdf8;border:1px solid #e5d5b8;border-radius:16px;padding:22px;margin:14px 0}
+input,textarea{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #d8c6a5;border-radius:10px;box-sizing:border-box}
+label{font-size:13px;font-weight:600}button{background:#b08d4f;color:#fff;border:0;padding:13px 22px;border-radius:999px;font-weight:600;width:100%;cursor:pointer}
+.small{font-size:13px;word-break:break-all}</style></head><body><div class="wrap">
+<div class="card"><h2>Admin Undangan</h2>
+<p>Isi data pelanggan, klik simpan, data masuk ke repo GitHub dan link undangan pendek langsung jadi.</p>
+<label>Token GitHub (sekali saja, tersimpan di browser ini)</label>
+<input id="token" type="password" placeholder="github_pat_...">
+<p class="small">Buat token: GitHub &gt; Settings &gt; Developer settings &gt; Personal access tokens &gt; Fine-grained, akses repo undangan-digital, izin Contents: Read and write.</p></div>
+<form id="f" class="card">
+<label>Nama link (slug), misal budi-ani</label><input name="slug" required pattern="[a-z0-9-]+" placeholder="budi-ani">
+<label>Nama panggilan pria</label><input name="pria" required>
+<label>Nama lengkap pria</label><input name="priaLengkap">
+<label>Orang tua pria</label><input name="ortuPria" placeholder="Putra dari Bapak ... & Ibu ...">
+<label>Nama panggilan wanita</label><input name="wanita" required>
+<label>Nama lengkap wanita</label><input name="wanitaLengkap">
+<label>Orang tua wanita</label><input name="ortuWanita" placeholder="Putri dari Bapak ... & Ibu ...">
+<label>Tanggal & jam acara</label><input name="tanggal" type="datetime-local" required>
+<label>Nama tempat / alamat</label><textarea name="tempat"></textarea>
+<label>Link denah / Google Maps</label><input name="maps" placeholder="https://maps.app.goo.gl/...">
+<label>Nomor HP / WhatsApp (62...)</label><input name="hp">
+<label>Bank & nomor rekening</label><input name="rek">
+<label>Foto sampul (pilih dari HP)</label><input name="fotoFile" type="file" accept="image/*">
+<label>atau link foto</label><input name="foto">
+<button>Simpan ke Repo & Buat Link</button>
+<div id="hasil"></div></form></div>
+<script>
+const REPO='kevinjerryaldo1000-beep/undangan-digital';
+token.value=localStorage.getItem('ghtoken')||'';
+f.onsubmit=async e=>{e.preventDefault();hasil.innerHTML='<p>Menyimpan...</p>';
+ const o=Object.fromEntries(new FormData(e.target));const slug=o.slug;delete o.slug;
+ const file=e.target.fotoFile.files[0];delete o.fotoFile;
+ if(file){try{const fd=new FormData();fd.append('reqtype','fileupload');fd.append('fileToUpload',file);
+  const t=(await (await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd})).text()).trim();
+  if(t.startsWith('http'))o.foto=t}catch(err){}}
+ const tk=token.value.trim();localStorage.setItem('ghtoken',tk);
+ const H={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
+ try{
+  const cur=await (await fetch(`https://api.github.com/repos/${REPO}/contents/data.json`,{headers:H})).json();
+  const data=JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g,'')))));
+  data[slug]=o;
+  const body={message:'Undangan '+slug,content:btoa(unescape(encodeURIComponent(JSON.stringify(data,null,2)))),sha:cur.sha};
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/data.json`,{method:'PUT',headers:H,body:JSON.stringify(body)});
+  if(!r.ok)throw new Error((await r.json()).message);
+  const u=location.origin+'/?u='+slug+'&to=NamaTamu';
+  hasil.innerHTML='<p><b>Berhasil!</b> Tunggu ±1 menit deploy, lalu link undangan:</p><p class="small"><a href="'+u+'">'+u+'</a></p><p>Ganti NamaTamu dengan nama tamu.</p>';
+ }catch(err){hasil.innerHTML='<p style="color:red">Gagal: '+err.message+'. Cek token GitHub-nya.</p>'}};
+</script></body></html>
